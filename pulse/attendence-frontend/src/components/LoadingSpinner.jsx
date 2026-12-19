@@ -1,10 +1,6 @@
 import React from "react";
-import { CircularProgress, Box } from "@mui/material";
+import PulseWaveLoader from "./PulseWaveLoader";
 
-export default function LoadingSpinner() {
-  return (
-    <Box display="flex" justifyContent="center" alignItems="center" minHeight="50vh">
-      <CircularProgress />
-    </Box>
-  );
+export default function LoadingSpinner({ label = "Loading...", sublabel = "" }) {
+  return <PulseWaveLoader variant="inline" label={label} sublabel={sublabel} />;
 }

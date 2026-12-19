@@ -108,12 +108,12 @@ export default function WorkspaceShell({
         <Box
           className="pt-brand-icon"
           sx={{
-            width: 38,
-            height: 38,
-            borderRadius: 2,
+            width: 40,
+            height: 40,
+            borderRadius: 2.2,
             bgcolor: "#ffffff",
             border: "1px solid #e2e8f0",
-            p: 0.4,
+            p: 0.45,
             display: "grid",
             placeItems: "center",
             transition: "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
@@ -121,7 +121,7 @@ export default function WorkspaceShell({
         >
           <Box
             component="img"
-            src="/logo.png"
+            src="/logo-mark.png"
             alt="PulseTask AI"
             sx={{ width: "100%", height: "100%", objectFit: "contain" }}
           />

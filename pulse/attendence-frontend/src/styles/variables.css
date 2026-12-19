@@ -110,21 +110,16 @@ html {
 
 @keyframes ptWaveSweep {
   0% {
-    stroke-dashoffset: 320;
-    opacity: 0.6;
-  }
-  50% {
-    opacity: 1;
+    stroke-dashoffset: 100;
   }
   100% {
-    stroke-dashoffset: -320;
-    opacity: 0.6;
+    stroke-dashoffset: 0;
   }
 }
 
 .pt-wave-runner {
-  stroke-dasharray: 120 200;
-  animation: ptWaveSweep 1.55s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  stroke-dasharray: 30 70;
+  animation: ptWaveSweep 1.35s linear infinite;
 }
 
 .pulse-fab {

@@ -265,11 +265,11 @@ export default function Home() {
             >
               <Box
                 sx={{
-                  width: 38,
-                  height: 38,
-                  borderRadius: 2,
+                  width: 40,
+                  height: 40,
+                  borderRadius: 2.2,
                   bgcolor: "#ffffff",
-                  p: 0.4,
+                  p: 0.45,
                   display: "grid",
                   placeItems: "center",
                   boxShadow: "0 2px 10px rgba(15, 23, 42, 0.18)",
@@ -277,7 +277,7 @@ export default function Home() {
               >
                 <Box
                   component="img"
-                  src="/logo.png"
+                  src="/logo-mark.png"
                   alt="PulseTask AI"
                   sx={{ width: "100%", height: "100%", objectFit: "contain" }}
                 />

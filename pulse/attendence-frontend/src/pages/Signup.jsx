@@ -84,18 +84,18 @@ export default function Signup() {
           <Stack direction="row" spacing={1} alignItems="center">
             <Box
               sx={{
-                width: 30,
-                height: 30,
-                borderRadius: 1.5,
+                width: 34,
+                height: 34,
+                borderRadius: 2,
                 bgcolor: "#ffffff",
-                p: 0.3,
+                p: 0.35,
                 display: "grid",
                 placeItems: "center",
               }}
             >
               <Box
                 component="img"
-                src="/logo.png"
+                src="/logo-mark.png"
                 alt="PulseTask AI"
                 sx={{ width: "100%", height: "100%", objectFit: "contain" }}
               />

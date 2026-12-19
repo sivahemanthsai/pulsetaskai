@@ -4,8 +4,8 @@
   "description": "Task-driven attendance tracking with AI submission analysis, predictive risk alerts, and offline PWA support.",
   "icons": [
     {
-      "src": "logo.png",
-      "sizes": "any",
+      "src": "logo-mark.png",
+      "sizes": "358x358",
       "type": "image/png",
       "purpose": "any maskable"
     },
