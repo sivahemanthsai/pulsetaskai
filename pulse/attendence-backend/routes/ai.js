@@ -130,17 +130,19 @@ router.post("/analytics-insights", requireAuth, requireRole("faculty"), async (r
 // AI Pre-Submit Coach / Draft Analyzer
 router.post("/analyze-draft", requireAuth, async (req, res) => {
   try {
-    const { taskId, content, fileName } = req.body;
+    const { taskId, content, fileName, customProvider = "", customApiKey = "" } = req.body;
     const detail = taskId ? await store.getTaskDetail(taskId, "faculty", 0) : null;
     const peerContents = (detail?.submissions || [])
       .map((s) => s.content)
       .filter(Boolean);
 
-    const analysis = analyzeSubmission({
+    const analysis = await analyzeSubmission({
       task: detail?.task || { title: "Task", description: "" },
       content: content || "",
       fileName: fileName || "",
       peerContents,
+      customProvider,
+      customApiKey,
     });
 
     res.json(analysis);

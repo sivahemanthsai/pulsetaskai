@@ -107,8 +107,18 @@ router.post("/demo/:role", async (req, res) => {
   const demoEmail =
     role === "faculty" ? "faculty@pulsetask.edu" : "student@pulsetask.edu";
   try {
-    const user = await store.findUserByEmail(role, demoEmail);
-    if (!user) return res.status(404).json({ error: "Demo account not found in database." });
+    let user = await store.findUserByEmail(role, demoEmail);
+    if (!user && role === "student") {
+      user = await store.findAnyUser("student");
+    }
+    if (!user) {
+      return res.status(404).json({
+        error:
+          role === "student"
+            ? "No student account found yet. Please sign up as a student first."
+            : "Demo account not found in database.",
+      });
+    }
     const token = jwt.sign({ id: user.id, role }, JWT_SECRET, { expiresIn: "7d" });
     res.json({ token, role, id: user.id, user: sanitizeUser(user, role) });
   } catch (err) {

@@ -49,7 +49,7 @@ function computeSimilarity(textA = "", peerTexts = []) {
   return Math.round(maxSim * 10) / 10;
 }
 
-function analyzeSubmission({ task, content = "", fileName = "", peerContents = [] }) {
+function analyzeSubmissionLocal({ task, content = "", fileName = "", peerContents = [] }) {
   const cleanContent = String(content || "").trim();
   const wordCount = cleanContent ? cleanContent.split(/\s+/).length : 0;
   const taskKeywords = Array.from(
@@ -136,7 +136,71 @@ function analyzeSubmission({ task, content = "", fileName = "", peerContents = [
     improvements,
     keywordsMatched: matchedKeywords.slice(0, 6),
     wordCount,
+    provider: "pulsetask-smart-ai",
   };
+}
+
+function parseJsonSafe(rawText = "") {
+  const cleaned = String(rawText || "").replace(/```json|```/gi, "").trim();
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    const start = cleaned.indexOf("{");
+    const end = cleaned.lastIndexOf("}");
+    if (start !== -1 && end > start) {
+      try {
+        return JSON.parse(cleaned.slice(start, end + 1));
+      } catch {}
+    }
+    return null;
+  }
+}
+
+async function analyzeSubmission({
+  task,
+  content = "",
+  fileName = "",
+  peerContents = [],
+  customProvider = "",
+  customApiKey = "",
+}) {
+  const baseline = analyzeSubmissionLocal({ task, content, fileName, peerContents });
+  if (!String(content || "").trim() && !fileName) {
+    return baseline;
+  }
+
+  const systemPrompt =
+    "You are an academic grader evaluating a college student's assignment submission. Return ONLY valid JSON (no markdown fences) with keys: score (integer 0-100), readinessLabel (short string like 'Strong Submission', 'Good — Minor Enhancements Possible', or 'Needs More Detail'), feedback (2 concise sentences), strengths (array of 1-3 short strings), improvements (array of 1-3 short strings).";
+  const userPrompt = `Task Title: ${task?.title || "Assignment"}\nSubject: ${task?.category || "General"}\nTask Description: ${task?.description || "N/A"}\nRubric: ${task?.rubric || "Accuracy, completeness, clarity"}\nMax Marks: ${task?.max_score || 20}\nAttached File: ${fileName || "None"}\nPeer Similarity: ${baseline.similarityScore}%\n\nStudent Submission Content:\n${String(content || "(No text notes; file attached only)").slice(0, 4000)}`;
+
+  const cloud = await callFreeCloudLLM({
+    systemPrompt,
+    userPrompt,
+    customProvider,
+    customApiKey,
+    maxTokens: 420,
+  });
+
+  if (cloud?.reply) {
+    const parsed = parseJsonSafe(cloud.reply);
+    if (parsed && parsed.score !== undefined) {
+      const numericScore = Math.max(0, Math.min(100, Math.round(Number(parsed.score) || baseline.score)));
+      return {
+        ...baseline,
+        score: numericScore,
+        readinessLabel: String(parsed.readinessLabel || baseline.readinessLabel),
+        feedback: String(parsed.feedback || baseline.feedback),
+        strengths: Array.isArray(parsed.strengths) && parsed.strengths.length ? parsed.strengths.map(String) : baseline.strengths,
+        improvements:
+          Array.isArray(parsed.improvements) && parsed.improvements.length
+            ? parsed.improvements.map(String)
+            : baseline.improvements,
+        provider: cloud.provider,
+      };
+    }
+  }
+
+  return baseline;
 }
 
 // ---------------- MULTI-PROVIDER FREE CLOUD LLM ----------------
@@ -194,28 +258,61 @@ async function callFreeCloudLLM({
 
   // 2. Google Gemini Free Tier
   if (geminiKey) {
-    try {
-      const model = process.env.GEMINI_MODEL || "gemini-2.0-flash";
-      const contents = [
-        ...cleanHistory.map((m) => ({
-          role: m.role === "assistant" ? "model" : "user",
-          parts: [{ text: m.content }],
-        })),
-        { role: "user", parts: [{ text: userPrompt }] },
-      ];
-      const resp = await axios.post(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`,
-        {
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents,
-          generationConfig: { temperature: 0.4, maxOutputTokens: maxTokens },
-        },
-        { timeout: 12000 }
-      );
-      const reply = resp.data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-      if (reply) return { reply, provider: "google-gemini-free" };
-    } catch (err) {
-      console.warn("Gemini fallback:", err.message);
+    // Gemini requires contents to start with a "user" role and alternate roles cleanly
+    const rawTurns = [
+      ...cleanHistory.map((m) => ({
+        role: m.role === "assistant" ? "model" : "user",
+        text: m.content,
+      })),
+      { role: "user", text: userPrompt },
+    ];
+    while (rawTurns.length > 1 && rawTurns[0].role !== "user") {
+      rawTurns.shift();
+    }
+    const mergedTurns = [];
+    for (const t of rawTurns) {
+      const prev = mergedTurns[mergedTurns.length - 1];
+      if (prev && prev.role === t.role) {
+        prev.text = `${prev.text}\n\n${t.text}`;
+      } else {
+        mergedTurns.push({ role: t.role, text: t.text });
+      }
+    }
+    const contents = mergedTurns.map((t) => ({
+      role: t.role,
+      parts: [{ text: t.text }],
+    }));
+
+    const candidateModels = Array.from(
+      new Set(
+        [
+          process.env.GEMINI_MODEL,
+          "gemini-2.5-flash",
+          "gemini-2.0-flash",
+          "gemini-1.5-flash",
+        ].filter(Boolean)
+      )
+    );
+
+    for (const model of candidateModels) {
+      try {
+        const resp = await axios.post(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`,
+          {
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents,
+            generationConfig: { temperature: 0.4, maxOutputTokens: maxTokens },
+          },
+          { timeout: 14000 }
+        );
+        const reply = resp.data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+        if (reply) return { reply, provider: "google-gemini-free" };
+      } catch (err) {
+        console.warn(
+          `Gemini (${model}) fallback:`,
+          err.response?.data?.error?.message || err.message
+        );
+      }
     }
   }
 
@@ -387,34 +484,29 @@ async function generateTaskDraft({
   });
 
   if (cloud?.reply) {
-    try {
-      const cleaned = cloud.reply.replace(/```json|```/gi, "").trim();
-      const parsed = JSON.parse(cleaned);
-      if (parsed.title && parsed.description) {
-        return {
-          title: String(parsed.title),
-          description: String(parsed.description),
-          category,
-          priority,
-          rubric: String(parsed.rubric || "Accuracy (50%), Analysis (30%), Clarity (20%)"),
-          max_score: Number(parsed.max_score) || 20,
-          suggestedDueDays: Number(parsed.suggestedDueDays) || 4,
-          provider: cloud.provider,
-        };
-      }
-    } catch {
-      // Fallback cleanly if model returned non-JSON text
+    const parsed = parseJsonSafe(cloud.reply);
+    if (parsed && parsed.title && parsed.description) {
       return {
-        title: cleanTopic.replace(/\b\w/g, (c) => c.toUpperCase()),
-        description: cloud.reply,
+        title: String(parsed.title),
+        description: String(parsed.description),
         category,
         priority,
-        rubric: "Correctness & Depth (50%), Verification & Examples (30%), Clarity (20%)",
-        max_score: 20,
-        suggestedDueDays: priority === "High" ? 3 : 5,
+        rubric: String(parsed.rubric || "Accuracy (50%), Analysis (30%), Clarity (20%)"),
+        max_score: Number(parsed.max_score) || 20,
+        suggestedDueDays: Number(parsed.suggestedDueDays) || 4,
         provider: cloud.provider,
       };
     }
+    return {
+      title: cleanTopic.replace(/\b\w/g, (c) => c.toUpperCase()),
+      description: cloud.reply,
+      category,
+      priority,
+      rubric: "Correctness & Depth (50%), Verification & Examples (30%), Clarity (20%)",
+      max_score: 20,
+      suggestedDueDays: priority === "High" ? 3 : 5,
+      provider: cloud.provider,
+    };
   }
 
   return buildDynamicLocalTaskDraft({ topic: cleanTopic, category, priority });

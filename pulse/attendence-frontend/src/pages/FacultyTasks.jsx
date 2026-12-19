@@ -17,32 +17,99 @@ import {
   IconButton,
   Tooltip,
   Box,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  MenuItem,
+  Alert,
+  FormControlLabel,
+  Switch,
 } from "@mui/material";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import DownloadOutlinedIcon from "@mui/icons-material/DownloadOutlined";
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 import { useNavigate } from "react-router-dom";
-import { getTasks, deleteTask, exportAttendance } from "../api/api";
+import { getTasks, updateTask, deleteTask, exportAttendance, getSubjects } from "../api/api";
 import WorkspaceShell from "../components/WorkspaceShell";
 
 export default function FacultyTasks({ onOpenChat }) {
   const navigate = useNavigate();
   const [tasks, setTasks] = useState([]);
+  const [subjects, setSubjects] = useState([]);
   const [statusTab, setStatusTab] = useState("All tasks");
   const [search, setSearch] = useState("");
+  const [notice, setNotice] = useState("");
+  const [editingTask, setEditingTask] = useState(null);
+  const [editForm, setEditForm] = useState({
+    title: "",
+    description: "",
+    category: "Database Systems",
+    class_name: "B.Sc CS - Sem 5",
+    priority: "Normal",
+    status: "Active",
+    max_score: 20,
+    rubric: "",
+    due_date: "",
+    allow_late: true,
+  });
+  const [savingEdit, setSavingEdit] = useState(false);
 
   const loadTasks = useCallback(async () => {
     try {
-      const { data } = await getTasks();
-      setTasks(data || []);
+      const [tRes, sRes] = await Promise.all([getTasks(), getSubjects()]);
+      setTasks(tRes.data || []);
+      setSubjects(sRes.data || []);
     } catch {}
   }, []);
 
   useEffect(() => {
     loadTasks();
   }, [loadTasks]);
+
+  const openEditModal = (t) => {
+    const dt = t.due_date ? new Date(t.due_date) : new Date();
+    const localIso = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 16);
+    setEditingTask(t);
+    setEditForm({
+      title: t.title || "",
+      description: t.description || "",
+      category: t.category || "Database Systems",
+      class_name: t.class_name || "B.Sc CS - Sem 5",
+      priority: t.priority || "Normal",
+      status: t.status || "Active",
+      max_score: t.max_score || 20,
+      rubric: t.rubric || "",
+      due_date: localIso,
+      allow_late: t.allow_late !== false,
+    });
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!editingTask) return;
+    setSavingEdit(true);
+    try {
+      await updateTask(editingTask.id, {
+        ...editForm,
+        due_date: editForm.due_date
+          ? new Date(editForm.due_date).toISOString()
+          : undefined,
+      });
+      setEditingTask(null);
+      setNotice("Task updated successfully.");
+      await loadTasks();
+    } catch (err) {
+      setNotice(err.response?.data?.error || "Failed to update task.");
+    } finally {
+      setSavingEdit(false);
+    }
+  };
 
   const handleDelete = async (id) => {
     if (!window.confirm("Delete this task and its submissions?")) return;
@@ -98,6 +165,12 @@ export default function FacultyTasks({ onOpenChat }) {
           Create new task
         </Button>
       </Stack>
+
+      {notice && (
+        <Alert severity="info" onClose={() => setNotice("")} sx={{ mb: 2 }}>
+          {notice}
+        </Alert>
+      )}
 
       <Grid container spacing={2} mb={3} className="pt-stagger">
         {[
@@ -220,6 +293,11 @@ export default function FacultyTasks({ onOpenChat }) {
                           <VisibilityOutlinedIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
+                      <Tooltip title="Edit task">
+                        <IconButton size="small" color="primary" onClick={() => openEditModal(t)}>
+                          <EditOutlinedIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
                       <Tooltip title="Export Excel">
                         <IconButton size="small" onClick={() => handleExport(t.id)}>
                           <DownloadOutlinedIcon fontSize="small" />
@@ -238,6 +316,128 @@ export default function FacultyTasks({ onOpenChat }) {
           </Table>
         </TableContainer>
       </Paper>
+
+      <Dialog open={Boolean(editingTask)} onClose={() => setEditingTask(null)} maxWidth="sm" fullWidth>
+        <Box component="form" onSubmit={handleSaveEdit}>
+          <DialogTitle fontWeight={800}>Edit Task</DialogTitle>
+          <DialogContent dividers>
+            <Stack spacing={2} pt={0.5}>
+              <TextField
+                label="Task Title"
+                required
+                fullWidth
+                size="small"
+                value={editForm.title}
+                onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
+              />
+              <TextField
+                label="Description"
+                fullWidth
+                multiline
+                rows={3}
+                size="small"
+                value={editForm.description}
+                onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+              />
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
+                <TextField
+                  select
+                  label="Subject / Category"
+                  fullWidth
+                  size="small"
+                  value={editForm.category}
+                  onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}
+                >
+                  {(subjects.length
+                    ? subjects.map((s) => s.name)
+                    : ["Database Systems", "Full Stack Development", "Operating Systems", "Software Engineering", "Computer Networks", "General"]
+                  ).map((name) => (
+                    <MenuItem key={name} value={name}>
+                      {name}
+                    </MenuItem>
+                  ))}
+                </TextField>
+                <TextField
+                  label="Class"
+                  fullWidth
+                  size="small"
+                  value={editForm.class_name}
+                  onChange={(e) => setEditForm({ ...editForm, class_name: e.target.value })}
+                />
+              </Stack>
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
+                <TextField
+                  select
+                  label="Priority"
+                  fullWidth
+                  size="small"
+                  value={editForm.priority}
+                  onChange={(e) => setEditForm({ ...editForm, priority: e.target.value })}
+                >
+                  {["Low", "Normal", "Medium", "High"].map((p) => (
+                    <MenuItem key={p} value={p}>
+                      {p}
+                    </MenuItem>
+                  ))}
+                </TextField>
+                <TextField
+                  select
+                  label="Status"
+                  fullWidth
+                  size="small"
+                  value={editForm.status}
+                  onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
+                >
+                  {["Active", "Draft", "Closed"].map((st) => (
+                    <MenuItem key={st} value={st}>
+                      {st}
+                    </MenuItem>
+                  ))}
+                </TextField>
+                <TextField
+                  label="Max Marks"
+                  type="number"
+                  fullWidth
+                  size="small"
+                  value={editForm.max_score}
+                  onChange={(e) => setEditForm({ ...editForm, max_score: e.target.value })}
+                />
+              </Stack>
+              <TextField
+                label="Due Date & Time"
+                type="datetime-local"
+                fullWidth
+                size="small"
+                InputLabelProps={{ shrink: true }}
+                value={editForm.due_date}
+                onChange={(e) => setEditForm({ ...editForm, due_date: e.target.value })}
+              />
+              <TextField
+                label="Grading Rubric"
+                fullWidth
+                size="small"
+                value={editForm.rubric}
+                onChange={(e) => setEditForm({ ...editForm, rubric: e.target.value })}
+              />
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={Boolean(editForm.allow_late)}
+                    onChange={(e) => setEditForm({ ...editForm, allow_late: e.target.checked })}
+                  />
+                }
+                label="Allow late submissions"
+              />
+            </Stack>
+          </DialogContent>
+          <DialogActions sx={{ px: 3, py: 2 }}>
+            <Button onClick={() => setEditingTask(null)}>Cancel</Button>
+            <Button type="submit" variant="contained" disabled={savingEdit}>
+              {savingEdit ? "Saving..." : "Save Changes"}
+            </Button>
+          </DialogActions>
+        </Box>
+      </Dialog>
     </WorkspaceShell>
   );
 }

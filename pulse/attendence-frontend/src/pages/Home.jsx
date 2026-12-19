@@ -204,7 +204,7 @@ export default function Home() {
       secondaryBtnBg: "rgba(15, 23, 42, 0.65)",
       secondaryBtnBorder: "rgba(255,255,255,0.22)",
       heroScrim:
-        "radial-gradient(ellipse 75% 58% at 50% 30%, rgba(99, 102, 241, 0.24), rgba(8, 12, 21, 0.88) 78%)",
+        "radial-gradient(ellipse 75% 58% at 50% 30%, rgba(99, 102, 241, 0.18), rgba(8, 12, 21, 0.64) 80%)",
     }
     : {
       canvas: "#f8fafc",
@@ -225,7 +225,7 @@ export default function Home() {
       secondaryBtnBg: "rgba(255, 255, 255, 0.85)",
       secondaryBtnBorder: "#cbd5e1",
       heroScrim:
-        "radial-gradient(ellipse 75% 58% at 50% 30%, rgba(99, 102, 241, 0.14), rgba(248, 250, 252, 0.86) 78%)",
+        "radial-gradient(ellipse 75% 58% at 50% 30%, rgba(99, 102, 241, 0.12), rgba(248, 250, 252, 0.68) 80%)",
     };
 
   const gridBg = {
@@ -265,18 +265,22 @@ export default function Home() {
             >
               <Box
                 sx={{
-                  width: 34,
-                  height: 34,
+                  width: 38,
+                  height: 38,
                   borderRadius: 2,
-                  background: "linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)",
+                  bgcolor: "#ffffff",
+                  p: 0.4,
                   display: "grid",
                   placeItems: "center",
-                  fontWeight: 800,
-                  color: "#fff",
-                  fontSize: "0.95rem",
+                  boxShadow: "0 2px 10px rgba(15, 23, 42, 0.18)",
                 }}
               >
-                P
+                <Box
+                  component="img"
+                  src="/logo.png"
+                  alt="PulseTask AI"
+                  sx={{ width: "100%", height: "100%", objectFit: "contain" }}
+                />
               </Box>
               <Typography fontWeight={700} fontSize="1rem" color={palette.text}>
                 PulseTask AI
@@ -367,7 +371,7 @@ export default function Home() {
           borderBottom: `1px solid ${palette.border}`,
         }}
       >
-        {/* Layer 1: Campus Attendance Photo at low opacity */}
+        {/* Layer 1: Campus Attendance Photo */}
         <Box
           sx={{
             position: "absolute",
@@ -375,8 +379,8 @@ export default function Home() {
             backgroundImage: "url('/hero-campus.jpg')",
             backgroundSize: "cover",
             backgroundPosition: "center",
-            opacity: isDark ? 0.16 : 0.13,
-            filter: isDark ? "saturate(0.75) contrast(1.05)" : "saturate(0.8)",
+            opacity: isDark ? 0.38 : 0.30,
+            filter: isDark ? "saturate(0.95) contrast(1.08)" : "saturate(0.95)",
             pointerEvents: "none",
             zIndex: 0,
           }}

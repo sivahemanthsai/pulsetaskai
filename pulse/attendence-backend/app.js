@@ -11,6 +11,7 @@ const submissionsRoutes = require("./routes/submissions");
 const attendanceRoutes = require("./routes/attendance");
 const analyticsRoutes = require("./routes/analytics");
 const aiRoutes = require("./routes/ai");
+const studentRoutes = require("./routes/students");
 
 dotenv.config();
 dotenv.config({ path: path.join(__dirname, ".env") });
@@ -29,6 +30,7 @@ app.use("/api/submissions", submissionsRoutes);
 app.use("/api/attendance", attendanceRoutes);
 app.use("/api/analytics", analyticsRoutes);
 app.use("/api/ai", aiRoutes);
+app.use("/api/students", studentRoutes);
 
 app.get("/api/subjects", requireAuth, async (req, res) => {
   try {

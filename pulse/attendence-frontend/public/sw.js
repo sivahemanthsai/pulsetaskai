@@ -1,5 +1,5 @@
-const CACHE_NAME = "pulsetask-ai-v2";
-const STATIC_ASSETS = ["/", "/index.html", "/manifest.json", "/favicon.svg"];
+const CACHE_NAME = "pulsetask-ai-v3";
+const STATIC_ASSETS = ["/", "/index.html", "/manifest.json", "/logo.png", "/favicon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

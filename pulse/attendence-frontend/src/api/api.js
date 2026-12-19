@@ -71,6 +71,13 @@ export const submitTask = (id, formData) => {
   if (studentId && !formData.get("student_id")) {
     formData.append("student_id", studentId);
   }
+  const { customProvider, customApiKey } = getCustomAiConfig();
+  if (customProvider && !formData.get("customProvider")) {
+    formData.append("customProvider", customProvider);
+  }
+  if (customApiKey && !formData.get("customApiKey")) {
+    formData.append("customApiKey", customApiKey);
+  }
   return API.post(`/submissions/${id}/submit`, formData);
 };
 
@@ -94,6 +101,11 @@ export const exportAttendance = (taskId) =>
 export const exportAllAttendance = () =>
   API.get("/attendance/export/all", { responseType: "blob" });
 
+// Students (Faculty management)
+export const getStudents = () => API.get("/students");
+export const updateStudent = (id, payload) => API.put(`/students/${id}`, payload);
+export const deleteStudent = (id) => API.delete(`/students/${id}`);
+
 // Analytics
 export const getFacultyAnalytics = () => API.get("/analytics/faculty");
 export const getStudentAnalytics = (studentId) =>
@@ -113,6 +125,7 @@ export const generateAiTaskDraft = (payload) =>
   API.post("/ai/generate-task", { ...getCustomAiConfig(), ...payload });
 export const getAiAnalyticsInsights = (payload = {}) =>
   API.post("/ai/analytics-insights", { ...getCustomAiConfig(), ...payload });
-export const analyzeAiDraft = (payload) => API.post("/ai/analyze-draft", payload);
+export const analyzeAiDraft = (payload) =>
+  API.post("/ai/analyze-draft", { ...getCustomAiConfig(), ...payload });
 
 export default API;

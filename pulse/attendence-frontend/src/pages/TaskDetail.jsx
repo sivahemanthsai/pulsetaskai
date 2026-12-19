@@ -40,6 +40,7 @@ import {
   getSubmissionFileUrl,
 } from "../api/api";
 import WorkspaceShell from "../components/WorkspaceShell";
+import PulseWaveLoader from "../components/PulseWaveLoader";
 
 export default function TaskDetail({ onOpenChat }) {
   const { id } = useParams();
@@ -187,6 +188,15 @@ export default function TaskDetail({ onOpenChat }) {
       subtitle={task ? `${task.category} · Due ${new Date(task.due_date).toLocaleString()}` : ""}
       onOpenChat={onOpenChat}
     >
+      <PulseWaveLoader
+        open={submitting || coachLoading}
+        label={coachLoading ? "Testing Score with AI..." : "Submitting Your Work..."}
+        sublabel={
+          coachLoading
+            ? "Analyzing rubric alignment & technical depth"
+            : "Running AI evaluation & marking attendance"
+        }
+      />
       <Button
         startIcon={<ArrowBackRounded />}
         onClick={() => navigate(role === "faculty" ? "/faculty/tasks" : "/student/tasks")}

@@ -18,6 +18,7 @@ import CheckCircleOutlineRoundedIcon from "@mui/icons-material/CheckCircleOutlin
 import { useNavigate } from "react-router-dom";
 import { createTask, generateAiTaskDraft, getSubjects } from "../api/api";
 import WorkspaceShell from "../components/WorkspaceShell";
+import PulseWaveLoader from "../components/PulseWaveLoader";
 
 export default function TaskCreate({ onOpenChat }) {
   const navigate = useNavigate();
@@ -37,6 +38,7 @@ export default function TaskCreate({ onOpenChat }) {
   const [aiTopic, setAiTopic] = useState("");
   const [aiProviderUsed, setAiProviderUsed] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -98,6 +100,8 @@ export default function TaskCreate({ onOpenChat }) {
       setError("Task title and due date are required.");
       return;
     }
+    setSaving(true);
+    setError("");
     try {
       const isoDue = new Date(`${dueDate}T${dueTime || "23:59"}:00`).toISOString();
       await createTask({
@@ -115,6 +119,8 @@ export default function TaskCreate({ onOpenChat }) {
       navigate("/faculty/tasks");
     } catch (err) {
       setError(err.response?.data?.error || "Failed to save task.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -124,6 +130,15 @@ export default function TaskCreate({ onOpenChat }) {
       subtitle="Publish a new assignment to a class"
       onOpenChat={onOpenChat}
     >
+      <PulseWaveLoader
+        open={saving || aiLoading}
+        label={aiLoading ? "Generating Task with AI..." : "Creating Task..."}
+        sublabel={
+          aiLoading
+            ? "Drafting structured objective & grading rubric"
+            : "Saving assignment and notifying class"
+        }
+      />
       <Button
         startIcon={<ArrowBackRoundedIcon />}
         onClick={() => navigate("/faculty/tasks")}

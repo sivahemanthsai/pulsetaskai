@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { ThemeProvider, CssBaseline } from "@mui/material";
@@ -28,6 +28,7 @@ import FacultyProfile from "./pages/FacultyProfile";
 // Shared Task Detail + Global AI Copilot
 import TaskDetail from "./pages/TaskDetail";
 import AIChatbot from "./components/AIChatbot";
+import PulseWaveLoader from "./components/PulseWaveLoader";
 
 function PrivateRoute({ children, allowedRoles }) {
   const { token, role } = useSelector((state) => state.auth);
@@ -40,13 +41,25 @@ function PrivateRoute({ children, allowedRoles }) {
 
 export default function AppRoutes() {
   const [chatOpen, setChatOpen] = useState(false);
+  const [booting, setBooting] = useState(true);
   const { token, role } = useSelector((state) => state.auth);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setBooting(false), 900);
+    return () => clearTimeout(timer);
+  }, []);
 
   const theme = useMemo(() => buildWorkspaceTheme(role || "student"), [role]);
 
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
+      <PulseWaveLoader
+        open={booting}
+        variant="splash"
+        label="PulseTask AI"
+        sublabel="Loading smart tasks & verified attendance..."
+      />
       <Routes>
         {/* Readdy-style Dark Home Page */}
         <Route path="/" element={<Home />} />

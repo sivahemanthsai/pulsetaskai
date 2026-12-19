@@ -93,9 +93,29 @@ export default function Login() {
           >
             Back to Home
           </Button>
-          <Typography variant="subtitle2" fontWeight={700} color="#fff">
-            PulseTask AI
-          </Typography>
+          <Stack direction="row" spacing={1} alignItems="center">
+            <Box
+              sx={{
+                width: 30,
+                height: 30,
+                borderRadius: 1.5,
+                bgcolor: "#ffffff",
+                p: 0.3,
+                display: "grid",
+                placeItems: "center",
+              }}
+            >
+              <Box
+                component="img"
+                src="/logo.png"
+                alt="PulseTask AI"
+                sx={{ width: "100%", height: "100%", objectFit: "contain" }}
+              />
+            </Box>
+            <Typography variant="subtitle2" fontWeight={700} color="#fff">
+              PulseTask AI
+            </Typography>
+          </Stack>
         </Stack>
 
         {error && (

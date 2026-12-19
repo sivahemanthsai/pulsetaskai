@@ -12,12 +12,16 @@ import {
   ToggleButtonGroup,
   ToggleButton,
   Alert,
+  IconButton,
+  Tooltip,
 } from "@mui/material";
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
+import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 import {
   getSubjects,
   getSessionAttendance,
   saveSessionAttendance,
+  deleteStudent,
 } from "../api/api";
 import WorkspaceShell from "../components/WorkspaceShell";
 import { RadialGauge } from "../components/Charts";
@@ -70,6 +74,17 @@ export default function FacultyAttendance({ onOpenChat }) {
       });
       setNotice("Attendance saved.");
     } catch {}
+  };
+
+  const handleRemoveStudent = async (st) => {
+    if (!window.confirm(`Remove student "${st.name}" (${st.id_number}) from class?`)) return;
+    try {
+      await deleteStudent(st.student_id);
+      setNotice(`Removed ${st.name}.`);
+      await loadRoster();
+    } catch (err) {
+      setNotice(err.response?.data?.error || "Failed to remove student.");
+    }
   };
 
   const presentCount = roster.filter((r) => r.status === "Present").length;
@@ -294,49 +309,60 @@ export default function FacultyAttendance({ onOpenChat }) {
                     </Box>
                   </Stack>
 
-                  <ToggleButtonGroup
-                    exclusive
-                    size="small"
-                    value={st.status}
-                    onChange={(_, val) => handleMark(st.student_id, val)}
-                  >
-                    <ToggleButton
-                      value="Present"
-                      sx={{
-                        "&.Mui-selected": {
-                          bgcolor: "#10b981",
-                          color: "#fff",
-                          "&:hover": { bgcolor: "#059669" },
-                        },
-                      }}
+                  <Stack direction="row" spacing={1} alignItems="center">
+                    <ToggleButtonGroup
+                      exclusive
+                      size="small"
+                      value={st.status}
+                      onChange={(_, val) => handleMark(st.student_id, val)}
                     >
-                      Present
-                    </ToggleButton>
-                    <ToggleButton
-                      value="Absent"
-                      sx={{
-                        "&.Mui-selected": {
-                          bgcolor: "#ef4444",
-                          color: "#fff",
-                          "&:hover": { bgcolor: "#dc2626" },
-                        },
-                      }}
-                    >
-                      Absent
-                    </ToggleButton>
-                    <ToggleButton
-                      value="Late"
-                      sx={{
-                        "&.Mui-selected": {
-                          bgcolor: "#f59e0b",
-                          color: "#fff",
-                          "&:hover": { bgcolor: "#d97706" },
-                        },
-                      }}
-                    >
-                      Late
-                    </ToggleButton>
-                  </ToggleButtonGroup>
+                      <ToggleButton
+                        value="Present"
+                        sx={{
+                          "&.Mui-selected": {
+                            bgcolor: "#10b981",
+                            color: "#fff",
+                            "&:hover": { bgcolor: "#059669" },
+                          },
+                        }}
+                      >
+                        Present
+                      </ToggleButton>
+                      <ToggleButton
+                        value="Absent"
+                        sx={{
+                          "&.Mui-selected": {
+                            bgcolor: "#ef4444",
+                            color: "#fff",
+                            "&:hover": { bgcolor: "#dc2626" },
+                          },
+                        }}
+                      >
+                        Absent
+                      </ToggleButton>
+                      <ToggleButton
+                        value="Late"
+                        sx={{
+                          "&.Mui-selected": {
+                            bgcolor: "#f59e0b",
+                            color: "#fff",
+                            "&:hover": { bgcolor: "#d97706" },
+                          },
+                        }}
+                      >
+                        Late
+                      </ToggleButton>
+                    </ToggleButtonGroup>
+                    <Tooltip title="Remove student">
+                      <IconButton
+                        size="small"
+                        color="error"
+                        onClick={() => handleRemoveStudent(st)}
+                      >
+                        <DeleteOutlineRoundedIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  </Stack>
                 </Stack>
               ))}
             </Stack>

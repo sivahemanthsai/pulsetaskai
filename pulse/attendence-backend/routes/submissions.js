@@ -31,7 +31,7 @@ router.post(
   async (req, res) => {
     try {
       const { task_id } = req.params;
-      const { content } = req.body;
+      const { content, customProvider = "", customApiKey = "" } = req.body;
       const studentId = req.user.id;
 
       if (!content?.trim() && !req.file) {
@@ -45,6 +45,8 @@ router.post(
         studentId,
         content: content?.trim() || "",
         file: req.file || null,
+        customProvider,
+        customApiKey,
       });
 
       res.json({

@@ -6,7 +6,7 @@ const { analyzeSubmission } = require("./aiEngine");
 
 const DEMO_PASSWORD_HASH =
   "$2b$10$pFbNpynoRUUmeDy7TsryruyhkGpXRPFCuJS4k/2OQtaqGp3.Vke8m"; // "demo123"
-const DEMO_STORE_PATH = path.join(os.tmpdir(), "pulsetask-demo-store-v4.json");
+const DEMO_STORE_PATH = path.join(os.tmpdir(), "pulsetask-demo-store-v5.json");
 
 function daysFromNow(days) {
   return new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
@@ -68,79 +68,7 @@ function createInitialDemoState() {
     },
   ];
 
-  const students = [
-    {
-      id: 1,
-      id_number: "CS21-041",
-      name: "Aarav Sharma",
-      email: "student@pulsetask.edu",
-      password: DEMO_PASSWORD_HASH,
-      phone: "",
-      department: "Computer Science",
-      semester: "Semester 5",
-      batch: "2021 - 2025",
-      mentor_name: "Dr. Meera Nair",
-      advisor_name: "Prof. Arjun Rao",
-      notification_prefs: {
-        deadlineReminders: true,
-        attendanceWarnings: true,
-        aiStudySuggestions: true,
-        emailDigest: false,
-      },
-    },
-    {
-      id: 2,
-      id_number: "CS21-042",
-      name: "Diya Menon",
-      email: "diya@pulsetask.edu",
-      password: DEMO_PASSWORD_HASH,
-      phone: "",
-      department: "Computer Science",
-      semester: "Semester 5",
-      batch: "2021 - 2025",
-      mentor_name: "Dr. Meera Nair",
-      advisor_name: "Prof. Arjun Rao",
-    },
-    {
-      id: 3,
-      id_number: "CS21-043",
-      name: "Rohan Verma",
-      email: "rohan@pulsetask.edu",
-      password: DEMO_PASSWORD_HASH,
-      phone: "",
-      department: "Computer Science",
-      semester: "Semester 5",
-      batch: "2021 - 2025",
-      mentor_name: "Dr. Meera Nair",
-      advisor_name: "Prof. Arjun Rao",
-    },
-    {
-      id: 4,
-      id_number: "CS21-044",
-      name: "Ananya Pillai",
-      email: "ananya@pulsetask.edu",
-      password: DEMO_PASSWORD_HASH,
-      phone: "",
-      department: "Computer Science",
-      semester: "Semester 5",
-      batch: "2021 - 2025",
-      mentor_name: "Dr. Meera Nair",
-      advisor_name: "Prof. Arjun Rao",
-    },
-    {
-      id: 5,
-      id_number: "CS21-045",
-      name: "Kabir Singh",
-      email: "kabir@pulsetask.edu",
-      password: DEMO_PASSWORD_HASH,
-      phone: "",
-      department: "Computer Science",
-      semester: "Semester 5",
-      batch: "2021 - 2025",
-      mentor_name: "Dr. Meera Nair",
-      advisor_name: "Prof. Arjun Rao",
-    },
-  ];
+  const students = [];
 
   const subjects = [
     { id: 1, code: "CS501", name: "Database Systems", class_name: "B.Sc CS - Sem 5", semester: "Semester 5", faculty_id: 1 },
@@ -217,80 +145,8 @@ function createInitialDemoState() {
     },
   ];
 
-  const submissions = [
-    {
-      id: 1,
-      student_id: 1,
-      task_id: 1,
-      content: "Completed CIDR subnet masks for all 5 blocks and diagrammed ARP broadcast/reply frames.",
-      file_name: "subnetting-worksheet.pdf",
-      submission_time: daysFromNow(-7),
-      is_late: false,
-      status: "Reviewed",
-      ai_score: 94,
-      ai_feedback: "Accurate subnet masks and clear ARP frame breakdown.",
-      similarity_score: 8,
-      faculty_score: 19,
-      faculty_remark: "Excellent CIDR derivations.",
-    },
-    {
-      id: 2,
-      student_id: 1,
-      task_id: 2,
-      content: "Processed attendance dataset in Python, removed duplicates, and computed subject percentages.",
-      file_name: "attendance-analysis.py",
-      submission_time: daysFromNow(-5),
-      is_late: false,
-      status: "Reviewed",
-      ai_score: 91,
-      ai_feedback: "Clean aggregation logic and edge-case checks.",
-      similarity_score: 10,
-      faculty_score: 18,
-      faculty_remark: "Well documented script.",
-    },
-    {
-      id: 3,
-      student_id: 2,
-      task_id: 1,
-      content: "Solved subnet blocks with binary masks and documented ARP flow.",
-      file_name: "diya-subnets.pdf",
-      submission_time: daysFromNow(-6),
-      is_late: false,
-      status: "Reviewed",
-      ai_score: 89,
-      ai_feedback: "Clear calculations and protocol steps.",
-      similarity_score: 11,
-      faculty_score: 17,
-      faculty_remark: "Good work.",
-    },
-    {
-      id: 4,
-      student_id: 3,
-      task_id: 2,
-      content: "Submitted attendance aggregation script after deadline.",
-      file_name: "rohan-data.py",
-      submission_time: daysFromNow(-3),
-      is_late: true,
-      status: "Late",
-      ai_score: 74,
-      ai_feedback: "Good core logic; late upload.",
-      similarity_score: 14,
-      faculty_score: null,
-      faculty_remark: null,
-    },
-  ];
-
-  const attendance = [
-    { id: 1, task_id: 1, subject_id: 5, session_date: daysFromNow(-6).slice(0, 10), student_id: 1, status: "Present", marked_by: 3, remarks: "Auto-marked via submission", marked_at: daysFromNow(-7) },
-    { id: 2, task_id: 2, subject_id: 2, session_date: daysFromNow(-4).slice(0, 10), student_id: 1, status: "Present", marked_by: 2, remarks: "Auto-marked via submission", marked_at: daysFromNow(-5) },
-    { id: 3, task_id: 1, subject_id: 5, session_date: daysFromNow(-6).slice(0, 10), student_id: 2, status: "Present", marked_by: 3, remarks: "Auto-marked via submission", marked_at: daysFromNow(-6) },
-    { id: 4, task_id: 2, subject_id: 2, session_date: daysFromNow(-4).slice(0, 10), student_id: 3, status: "Late", marked_by: 2, remarks: "Submitted past due date", marked_at: daysFromNow(-3) },
-    { id: 5, task_id: null, subject_id: 1, session_date: todayStr(), student_id: 1, status: "Present", marked_by: 1, remarks: "Session roll-call", marked_at: new Date().toISOString() },
-    { id: 6, task_id: null, subject_id: 1, session_date: todayStr(), student_id: 2, status: "Present", marked_by: 1, remarks: "Session roll-call", marked_at: new Date().toISOString() },
-    { id: 7, task_id: null, subject_id: 1, session_date: todayStr(), student_id: 3, status: "Absent", marked_by: 1, remarks: "Session roll-call", marked_at: new Date().toISOString() },
-    { id: 8, task_id: null, subject_id: 1, session_date: todayStr(), student_id: 4, status: "Present", marked_by: 1, remarks: "Session roll-call", marked_at: new Date().toISOString() },
-    { id: 9, task_id: null, subject_id: 1, session_date: todayStr(), student_id: 5, status: "Late", marked_by: 1, remarks: "Session roll-call", marked_at: new Date().toISOString() },
-  ];
+  const submissions = [];
+  const attendance = [];
 
   return { faculty, students, subjects, tasks, submissions, attendance, demoRequests: [] };
 }
@@ -360,6 +216,112 @@ async function findUserById(role, id) {
   const state = loadDemoState();
   const list = role === "faculty" ? state.faculty : state.students;
   return list.find((u) => Number(u.id) === Number(id)) || null;
+}
+
+async function findAnyUser(role) {
+  const db = await getDb();
+  if (db) {
+    const table = role === "faculty" ? "faculty" : "student";
+    const rows = await db.query(`SELECT * FROM ${table} ORDER BY id ASC LIMIT 1`);
+    return rows[0] || null;
+  }
+  const state = loadDemoState();
+  const list = role === "faculty" ? state.faculty : state.students;
+  return list[0] || null;
+}
+
+async function listStudents() {
+  const db = await getDb();
+  if (db) {
+    return db.query(
+      `SELECT id, id_number, name, email, phone, department, semester, batch, created_at
+       FROM student
+       ORDER BY id ASC`
+    );
+  }
+  const state = loadDemoState();
+  return state.students.map((s) => ({
+    id: s.id,
+    id_number: s.id_number,
+    name: s.name,
+    email: s.email,
+    phone: s.phone || "",
+    department: s.department || "Computer Science",
+    semester: s.semester || "Semester 5",
+    batch: s.batch || "2021 - 2025",
+    created_at: s.created_at || null,
+  }));
+}
+
+async function updateStudentByFaculty(id, payload = {}) {
+  const db = await getDb();
+  const allowed = ["name", "id_number", "email", "phone", "department", "semester", "batch"];
+  if (db) {
+    const existingRows = await db.query("SELECT id FROM student WHERE id = ? LIMIT 1", [id]);
+    if (!existingRows.length) return null;
+
+    if (payload.email) {
+      const cleanEmail = String(payload.email).trim().toLowerCase();
+      const dupEmail = await db.query(
+        "SELECT id FROM student WHERE LOWER(email) = ? AND id <> ? LIMIT 1",
+        [cleanEmail, id]
+      );
+      if (dupEmail.length) throw new Error(`Email ${cleanEmail} is already in use.`);
+      payload.email = cleanEmail;
+    }
+    if (payload.id_number) {
+      const cleanIdNum = String(payload.id_number).trim();
+      const dupId = await db.query(
+        "SELECT id FROM student WHERE LOWER(id_number) = ? AND id <> ? LIMIT 1",
+        [cleanIdNum.toLowerCase(), id]
+      );
+      if (dupId.length) throw new Error(`Student ID ${cleanIdNum} is already registered.`);
+      payload.id_number = cleanIdNum;
+    }
+
+    const sets = [];
+    const params = [];
+    for (const key of allowed) {
+      if (payload[key] !== undefined) {
+        sets.push(`${key} = ?`);
+        params.push(typeof payload[key] === "string" ? payload[key].trim() : payload[key]);
+      }
+    }
+    if (sets.length) {
+      params.push(id);
+      await db.execute(`UPDATE student SET ${sets.join(", ")} WHERE id = ?`, params);
+    }
+    const rows = await db.query(
+      "SELECT id, id_number, name, email, phone, department, semester, batch, created_at FROM student WHERE id = ?",
+      [id]
+    );
+    return rows[0] || null;
+  }
+
+  const state = loadDemoState();
+  const idx = state.students.findIndex((s) => Number(s.id) === Number(id));
+  if (idx === -1) return null;
+  state.students[idx] = { ...state.students[idx], ...payload, id: state.students[idx].id };
+  saveDemoState(state);
+  return state.students[idx];
+}
+
+async function deleteStudent(id) {
+  const db = await getDb();
+  if (db) {
+    await db.execute("DELETE FROM submission WHERE student_id = ?", [id]);
+    await db.execute("DELETE FROM attendance WHERE student_id = ?", [id]);
+    const res = await db.execute("DELETE FROM student WHERE id = ?", [id]);
+    return res.rowCount > 0;
+  }
+
+  const state = loadDemoState();
+  const before = state.students.length;
+  state.students = state.students.filter((s) => Number(s.id) !== Number(id));
+  state.submissions = state.submissions.filter((s) => Number(s.student_id) !== Number(id));
+  state.attendance = state.attendance.filter((a) => Number(a.student_id) !== Number(id));
+  saveDemoState(state);
+  return state.students.length < before;
 }
 
 async function updateUserProfile(role, id, payload) {
@@ -709,10 +671,18 @@ async function updateTask(id, payload) {
   if (db) {
     const fields = [];
     const values = [];
-    for (const key of ["title", "description", "category", "class_name", "priority", "status", "rubric", "max_score", "allow_late"]) {
+    for (const key of ["title", "description", "subject_id", "category", "class_name", "priority", "status", "rubric", "max_score", "allow_late"]) {
       if (payload[key] !== undefined) {
         fields.push(`${key} = ?`);
-        values.push(payload[key]);
+        if (key === "max_score") {
+          values.push(Number(payload[key]) || 20);
+        } else if (key === "subject_id") {
+          values.push(payload[key] ? Number(payload[key]) : null);
+        } else if (key === "allow_late") {
+          values.push(db.dialect === "postgres" ? Boolean(payload[key]) : payload[key] ? 1 : 0);
+        } else {
+          values.push(payload[key]);
+        }
       }
     }
     if (payload.due_date) {
@@ -892,7 +862,7 @@ async function listSubmissions({ studentId = null } = {}) {
     });
 }
 
-async function submitTask({ taskId, studentId, content, file }) {
+async function submitTask({ taskId, studentId, content, file, customProvider = "", customApiKey = "" }) {
   const db = await getDb();
   let fileName = null;
   let fileMime = null;
@@ -931,11 +901,13 @@ async function submitTask({ taskId, studentId, content, file }) {
       "SELECT content FROM submission WHERE task_id = ? AND student_id <> ? AND content IS NOT NULL",
       [taskId, studentId]
     );
-    const ai = analyzeSubmission({
+    const ai = await analyzeSubmission({
       task,
       content,
       fileName,
       peerContents: peerRows.map((r) => r.content),
+      customProvider,
+      customApiKey,
     });
 
     const existing = await db.query(
@@ -994,7 +966,14 @@ async function submitTask({ taskId, studentId, content, file }) {
     .filter((s) => Number(s.task_id) === Number(taskId) && Number(s.student_id) !== Number(studentId) && s.content)
     .map((s) => s.content);
 
-  const ai = analyzeSubmission({ task, content, fileName, peerContents });
+  const ai = await analyzeSubmission({
+    task,
+    content,
+    fileName,
+    peerContents,
+    customProvider,
+    customApiKey,
+  });
   const existingIdx = state.submissions.findIndex(
     (s) => Number(s.student_id) === Number(studentId) && Number(s.task_id) === Number(taskId)
   );
@@ -1739,6 +1718,10 @@ module.exports = {
   getMode,
   findUserByEmail,
   findUserById,
+  findAnyUser,
+  listStudents,
+  updateStudentByFaculty,
+  deleteStudent,
   updateUserProfile,
   createUser,
   saveDemoRequest,

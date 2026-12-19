@@ -91,6 +91,7 @@ exports.handler = (event, context) => {
     if (bodyBuffer.length > 0) {
       req.push(bodyBuffer);
     }
+    req.complete = true;
     req.push(null);
 
     const resHeaders = {};
