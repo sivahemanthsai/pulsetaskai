@@ -102,8 +102,11 @@ export default function AIChatbot({ open, onOpen, onClose }) {
         ];
 
   const handleSaveKey = () => {
-    localStorage.setItem("pulsetask_ai_provider", aiProviderChoice);
-    localStorage.setItem("pulsetask_ai_key", aiApiKey.trim());
+    const cleanKey = aiApiKey.trim();
+    const resolvedProvider = cleanKey.startsWith("AIza") ? "gemini" : aiProviderChoice;
+    setAiProviderChoice(resolvedProvider);
+    localStorage.setItem("pulsetask_ai_provider", resolvedProvider);
+    localStorage.setItem("pulsetask_ai_key", cleanKey);
     setShowSettings(false);
   };
 
@@ -131,7 +134,10 @@ export default function AIChatbot({ open, onOpen, onClose }) {
         userName: user?.name,
       });
       if (data.provider) setProvider(data.provider);
-      setMessages((prev) => [...prev, { sender: "ai", text: data.reply }]);
+      const replyText = data.cloudError
+        ? `${data.reply}\n\n*(Cloud AI note: ${data.cloudError})*`
+        : data.reply;
+      setMessages((prev) => [...prev, { sender: "ai", text: replyText }]);
     } catch (err) {
       setMessages((prev) => [
         ...prev,

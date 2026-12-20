@@ -178,7 +178,8 @@ async function analyzeSubmission({
     userPrompt,
     customProvider,
     customApiKey,
-    maxTokens: 420,
+    maxTokens: 500,
+    jsonMode: true,
   });
 
   if (cloud?.reply) {
@@ -200,7 +201,14 @@ async function analyzeSubmission({
     }
   }
 
-  return baseline;
+  return {
+    ...baseline,
+    ...(cloud?.error ? { cloudError: cloud.error } : {}),
+  };
+}
+
+function cleanSecret(val = "") {
+  return String(val || "").trim().replace(/^["']|["']$/g, "");
 }
 
 // ---------------- MULTI-PROVIDER FREE CLOUD LLM ----------------
@@ -211,6 +219,7 @@ async function callFreeCloudLLM({
   customProvider = "",
   customApiKey = "",
   maxTokens = 600,
+  jsonMode = false,
 }) {
   const cleanHistory = (Array.isArray(history) ? history : [])
     .slice(-8)
@@ -220,14 +229,20 @@ async function callFreeCloudLLM({
       content: String(m.text),
     }));
 
+  const trimmedCustomKey = cleanSecret(customApiKey);
+  const effectiveProvider =
+    customProvider || (trimmedCustomKey.startsWith("AIza") ? "gemini" : "");
+
   const groqKey =
-    (customProvider === "groq" && customApiKey) || process.env.GROQ_API_KEY || "";
+    (effectiveProvider === "groq" && trimmedCustomKey) || cleanSecret(process.env.GROQ_API_KEY);
   const geminiKey =
-    (customProvider === "gemini" && customApiKey) || process.env.GEMINI_API_KEY || "";
+    (effectiveProvider === "gemini" && trimmedCustomKey) || cleanSecret(process.env.GEMINI_API_KEY);
   const openrouterKey =
-    (customProvider === "openrouter" && customApiKey) || process.env.OPENROUTER_API_KEY || "";
+    (effectiveProvider === "openrouter" && trimmedCustomKey) || cleanSecret(process.env.OPENROUTER_API_KEY);
   const pollinationsKey =
-    (customProvider === "pollinations" && customApiKey) || process.env.POLLINATIONS_API_KEY || "";
+    (effectiveProvider === "pollinations" && trimmedCustomKey) || cleanSecret(process.env.POLLINATIONS_API_KEY);
+
+  let lastCloudError = "";
 
   // 1. Groq Free Tier
   if (groqKey) {
@@ -286,32 +301,45 @@ async function callFreeCloudLLM({
     const candidateModels = Array.from(
       new Set(
         [
-          process.env.GEMINI_MODEL,
+          cleanSecret(process.env.GEMINI_MODEL),
           "gemini-2.5-flash",
+          "gemini-2.5-flash-lite",
           "gemini-2.0-flash",
-          "gemini-1.5-flash",
         ].filter(Boolean)
       )
     );
 
     for (const model of candidateModels) {
       try {
+        const generationConfig = {
+          temperature: 0.4,
+          maxOutputTokens: Math.max(maxTokens, 900),
+          ...(jsonMode ? { responseMimeType: "application/json" } : {}),
+          ...(model.startsWith("gemini-2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+        };
+
         const resp = await axios.post(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiKey)}`,
           {
             systemInstruction: { parts: [{ text: systemPrompt }] },
             contents,
-            generationConfig: { temperature: 0.4, maxOutputTokens: maxTokens },
+            generationConfig,
           },
-          { timeout: 14000 }
+          { timeout: 7500 }
         );
-        const reply = resp.data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+        const parts = resp.data?.candidates?.[0]?.content?.parts || [];
+        const reply = parts
+          .map((p) => p?.text || "")
+          .join("")
+          .trim();
         if (reply) return { reply, provider: "google-gemini-free" };
       } catch (err) {
-        console.warn(
-          `Gemini (${model}) fallback:`,
-          err.response?.data?.error?.message || err.message
-        );
+        const msg = err.response?.data?.error?.message || err.message;
+        lastCloudError = `Gemini (${model}): ${msg}`;
+        console.warn("Gemini fallback:", lastCloudError);
+        if (/api key not valid|api_key_invalid|permission denied/i.test(msg)) {
+          break;
+        }
       }
     }
   }
@@ -391,7 +419,7 @@ async function callFreeCloudLLM({
     }
   }
 
-  return null;
+  return lastCloudError ? { reply: null, error: lastCloudError } : null;
 }
 
 // ---------------- DYNAMIC AI TASK GENERATOR ----------------
@@ -480,7 +508,8 @@ async function generateTaskDraft({
     userPrompt,
     customProvider,
     customApiKey,
-    maxTokens: 500,
+    maxTokens: 600,
+    jsonMode: true,
   });
 
   if (cloud?.reply) {
@@ -509,7 +538,10 @@ async function generateTaskDraft({
     };
   }
 
-  return buildDynamicLocalTaskDraft({ topic: cleanTopic, category, priority });
+  return {
+    ...buildDynamicLocalTaskDraft({ topic: cleanTopic, category, priority }),
+    ...(cloud?.error ? { cloudError: cloud.error } : {}),
+  };
 }
 
 // ---------------- DYNAMIC LIVE-DATA LOCAL CHAT ENGINE ----------------
@@ -714,13 +746,14 @@ async function generateChatResponse({
     maxTokens: 650,
   });
 
-  if (cloudResult) {
+  if (cloudResult?.reply) {
     return cloudResult;
   }
 
   return {
     reply: buildLocalChatReply({ message, role, userName, context }),
     provider: "pulsetask-smart-ai",
+    ...(cloudResult?.error ? { cloudError: cloudResult.error } : {}),
   };
 }
 

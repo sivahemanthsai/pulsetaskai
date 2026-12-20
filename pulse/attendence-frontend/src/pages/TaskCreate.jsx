@@ -88,6 +88,9 @@ export default function TaskCreate({ onOpenChat }) {
         );
       }
       setAiProviderUsed(data.provider || "pulsetask-smart-ai");
+      if (data.cloudError) {
+        setError(`Cloud AI fallback (${data.cloudError}) — generated draft using built-in Smart AI instead.`);
+      }
     } catch {
       setError("AI draft generation failed.");
     } finally {
