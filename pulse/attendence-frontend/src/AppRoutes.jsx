@@ -45,7 +45,7 @@ export default function AppRoutes() {
   const { token, role } = useSelector((state) => state.auth);
 
   useEffect(() => {
-    const timer = setTimeout(() => setBooting(false), 900);
+    const timer = setTimeout(() => setBooting(false), 5000);
     return () => clearTimeout(timer);
   }, []);
 
