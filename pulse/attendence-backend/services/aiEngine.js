@@ -119,8 +119,8 @@ function analyzeSubmissionLocal({ task, content = "", fileName = "", peerContent
     score >= 85
       ? "Strong Submission"
       : score >= 70
-      ? "Good — Minor Enhancements Possible"
-      : "Needs More Detail";
+        ? "Good — Minor Enhancements Possible"
+        : "Needs More Detail";
 
   const feedback = [
     strengths[0] || "Submission received.",
@@ -150,7 +150,7 @@ function parseJsonSafe(rawText = "") {
     if (start !== -1 && end > start) {
       try {
         return JSON.parse(cleaned.slice(start, end + 1));
-      } catch {}
+      } catch { }
     }
     return null;
   }
@@ -302,9 +302,9 @@ async function callFreeCloudLLM({
       new Set(
         [
           cleanSecret(process.env.GEMINI_MODEL),
-          "gemini-2.5-flash",
-          "gemini-2.5-flash-lite",
-          "gemini-2.0-flash",
+          "gemini-3.8-flash",
+          "gemini-3.8-flash-lite",
+          "gemini-3.8-flash",
         ].filter(Boolean)
       )
     );
@@ -315,7 +315,7 @@ async function callFreeCloudLLM({
           temperature: 0.4,
           maxOutputTokens: Math.max(maxTokens, 900),
           ...(jsonMode ? { responseMimeType: "application/json" } : {}),
-          ...(model.startsWith("gemini-2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+          ...(model.startsWith("gemini-3.8-flash") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
         };
 
         const resp = await axios.post(
@@ -663,11 +663,10 @@ function buildLocalChatReply({ message, role, userName, context }) {
         ? 0
         : Math.max(0, Math.ceil((target * baseTotal - 100 * basePresent) / (100 - target)));
 
-    return `**Your Live Attendance Breakdown, ${userName || "Student"}:**\n• **Current Attendance:** **${attendancePercentage}%** (${basePresent}/${baseTotal} checkpoints) — Tier: **${riskLevel}**\n• **Tasks Completed:** ${submittedCount}/${totalTasks} (${onTimeCount} on time) | **Streak:** ${streak}\n• **To reach ${target}%:** ${
-      attendancePercentage >= target
-        ? `You are already above **${target}%**!`
-        : `Attend/complete the next **${needed} consecutive session(s)/task(s)** without missing any.`
-    }`;
+    return `**Your Live Attendance Breakdown, ${userName || "Student"}:**\n• **Current Attendance:** **${attendancePercentage}%** (${basePresent}/${baseTotal} checkpoints) — Tier: **${riskLevel}**\n• **Tasks Completed:** ${submittedCount}/${totalTasks} (${onTimeCount} on time) | **Streak:** ${streak}\n• **To reach ${target}%:** ${attendancePercentage >= target
+      ? `You are already above **${target}%**!`
+      : `Attend/complete the next **${needed} consecutive session(s)/task(s)** without missing any.`
+      }`;
   }
 
   // 2. Specific task help / explain / steps (check before subject so full task titles match first)
@@ -697,8 +696,7 @@ function buildLocalChatReply({ message, role, userName, context }) {
       .slice(0, 5)
       .map(
         (s) =>
-          `• **${s.task_title}** — ${
-            s.faculty_score != null ? `Marks: **${s.faculty_score}/${s.max_score || 20}**` : "Awaiting faculty marks"
+          `• **${s.task_title}** — ${s.faculty_score != null ? `Marks: **${s.faculty_score}/${s.max_score || 20}**` : "Awaiting faculty marks"
           } | AI Score: **${s.ai_score ?? "--"}/100**${s.faculty_remark ? ` ("${s.faculty_remark}")` : ""}`
       )
       .join("\n");
