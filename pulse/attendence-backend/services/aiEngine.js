@@ -207,6 +207,50 @@ async function analyzeSubmission({
   };
 }
 
+let cachedGeminiModels = { models: [], expiresAt: 0 };
+
+async function discoverGeminiModels(geminiKey) {
+  if (cachedGeminiModels.expiresAt > Date.now() && cachedGeminiModels.models.length) {
+    return cachedGeminiModels.models;
+  }
+  try {
+    const resp = await axios.get(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(geminiKey)}`,
+      { timeout: 4500 }
+    );
+    const all = (resp.data?.models || [])
+      .filter(
+        (m) =>
+          Array.isArray(m.supportedGenerationMethods) &&
+          m.supportedGenerationMethods.includes("generateContent") &&
+          /gemini/i.test(m.name) &&
+          !/embedding|tts|image|audio|robotics|computer-use|deep-research|customtools|exp/i.test(
+            m.name
+          )
+      )
+      .map((m) => m.name.replace(/^models\//, ""));
+
+    const flashLiteModels = all
+      .filter((n) => /flash-lite/i.test(n))
+      .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+    const flashModels = all
+      .filter((n) => /flash/i.test(n) && !/flash-lite/i.test(n))
+      .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+    const otherModels = all
+      .filter((n) => !/flash/i.test(n))
+      .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+
+    const ordered = Array.from(new Set([...flashLiteModels, ...flashModels, ...otherModels])).slice(0, 4);
+    if (ordered.length) {
+      cachedGeminiModels = { models: ordered, expiresAt: Date.now() + 10 * 60 * 1000 };
+    }
+    return ordered;
+  } catch (err) {
+    console.warn("Gemini ListModels failed:", err.response?.data?.error?.message || err.message);
+    return [];
+  }
+}
+
 function cleanSecret(val = "") {
   return String(val || "").trim().replace(/^["']|["']$/g, "");
 }
@@ -231,7 +275,7 @@ async function callFreeCloudLLM({
 
   const trimmedCustomKey = cleanSecret(customApiKey);
   const effectiveProvider =
-    customProvider || (trimmedCustomKey.startsWith("AIza") ? "gemini" : "");
+    customProvider || (/^(AIza|AQ\.)/.test(trimmedCustomKey) ? "gemini" : "");
 
   const groqKey =
     (effectiveProvider === "groq" && trimmedCustomKey) || cleanSecret(process.env.GROQ_API_KEY);
@@ -298,47 +342,69 @@ async function callFreeCloudLLM({
       parts: [{ text: t.text }],
     }));
 
-    const candidateModels = Array.from(
+    const initialModels = Array.from(
       new Set(
         [
           cleanSecret(process.env.GEMINI_MODEL),
-          "gemini-3.8-flash",
-          "gemini-3.8-flash-lite",
-          "gemini-3.8-flash",
+          ...(cachedGeminiModels.expiresAt > Date.now() ? cachedGeminiModels.models : []),
+          "gemini-3.5-flash-lite",
+          "gemini-3.1-flash-lite",
+          "gemini-3.5-flash",
         ].filter(Boolean)
       )
     );
 
-    for (const model of candidateModels) {
-      try {
-        const generationConfig = {
-          temperature: 0.4,
-          maxOutputTokens: Math.max(maxTokens, 900),
-          ...(jsonMode ? { responseMimeType: "application/json" } : {}),
-          ...(model.startsWith("gemini-3.8-flash") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
-        };
+    const tryGeminiModel = async (model) => {
+      const generationConfig = {
+        temperature: 0.4,
+        maxOutputTokens: Math.max(maxTokens, 1024),
+        ...(jsonMode ? { responseMimeType: "application/json" } : {}),
+        ...(model.startsWith("gemini-2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+      };
 
-        const resp = await axios.post(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiKey)}`,
-          {
-            systemInstruction: { parts: [{ text: systemPrompt }] },
-            contents,
-            generationConfig,
-          },
-          { timeout: 7500 }
-        );
-        const parts = resp.data?.candidates?.[0]?.content?.parts || [];
-        const reply = parts
-          .map((p) => p?.text || "")
-          .join("")
-          .trim();
+      const resp = await axios.post(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiKey)}`,
+        {
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents,
+          generationConfig,
+        },
+        { timeout: 7500 }
+      );
+      const parts = resp.data?.candidates?.[0]?.content?.parts || [];
+      return parts
+        .map((p) => p?.text || "")
+        .join("")
+        .trim();
+    };
+
+    let invalidKey = false;
+    for (const model of initialModels) {
+      try {
+        const reply = await tryGeminiModel(model);
         if (reply) return { reply, provider: "google-gemini-free" };
       } catch (err) {
         const msg = err.response?.data?.error?.message || err.message;
         lastCloudError = `Gemini (${model}): ${msg}`;
         console.warn("Gemini fallback:", lastCloudError);
         if (/api key not valid|api_key_invalid|permission denied/i.test(msg)) {
+          invalidKey = true;
           break;
+        }
+      }
+    }
+
+    if (!invalidKey) {
+      const discovered = await discoverGeminiModels(geminiKey);
+      for (const model of discovered) {
+        if (initialModels.includes(model)) continue;
+        try {
+          const reply = await tryGeminiModel(model);
+          if (reply) return { reply, provider: "google-gemini-free" };
+        } catch (err) {
+          const msg = err.response?.data?.error?.message || err.message;
+          lastCloudError = `Gemini (${model}): ${msg}`;
+          console.warn("Gemini discovered fallback:", lastCloudError);
         }
       }
     }

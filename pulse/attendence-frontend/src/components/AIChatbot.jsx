@@ -103,7 +103,7 @@ export default function AIChatbot({ open, onOpen, onClose }) {
 
   const handleSaveKey = () => {
     const cleanKey = aiApiKey.trim();
-    const resolvedProvider = cleanKey.startsWith("AIza") ? "gemini" : aiProviderChoice;
+    const resolvedProvider = /^(AIza|AQ\.)/.test(cleanKey) ? "gemini" : aiProviderChoice;
     setAiProviderChoice(resolvedProvider);
     localStorage.setItem("pulsetask_ai_provider", resolvedProvider);
     localStorage.setItem("pulsetask_ai_key", cleanKey);
